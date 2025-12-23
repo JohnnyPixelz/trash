@@ -1,0 +1,12 @@
+# Same as .gitignore
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+es_data/
+.git/

@@ -1,0 +1,42 @@
+version: '3.8'
+
+networks:
+  trash_net:
+    driver: bridge
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: trash_es_dokploy
+    restart: always
+    networks:
+      - trash_net
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=50s || exit 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+
+  web:
+    # Using the pre-built image you pushed to registry to ensure consistency
+    image: registry.johnny.me/johnny/trump-data-explorer:latest
+    container_name: trash_web_dokploy
+    restart: always
+    networks:
+      - trash_net
+    environment:
+      # Use the explicit container name to avoid service discovery ambiguity
+      - ES_HOST=http://trash_es_dokploy:9200
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+volumes:
+  es_data:
